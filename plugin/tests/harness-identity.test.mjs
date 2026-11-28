@@ -34,7 +34,12 @@ function start(env) {
     child.stdin.write(JSON.stringify({ jsonrpc: '2.0', id, method, params }) + '\n');
   });
   const value = async (name, args = {}, meta) => (await rpc('tools/call', { name, arguments: args, ...(meta ? { _meta: meta } : {}) })).result.structuredContent;
-  const stop = () => new Promise(r => { child.once('exit', r); child.kill('SIGTERM'); });
+  const stop = () => new Promise(r => {
+    if (child.exitCode !== null || child.signalCode !== null) return r();
+    child.once('exit', r);
+    child.stdin.end();
+    setTimeout(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGTERM'); }, 2000).unref();
+  });
   return { child, rpc, value, stop, stderr: () => stderr };
 }
 
