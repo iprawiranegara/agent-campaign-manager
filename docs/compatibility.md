@@ -9,6 +9,7 @@ The 0.2.0 release targets native Windows, Linux and macOS. Node 24+ is the basel
 | Shared core | SQLite identity/version rules, receipts, reconciliation and finish protections in the included Node suite. |
 | Codex | Local plugin marketplace and native hooks with CLI/app-server 0.167.0. |
 | Claude Code | Local plugin marketplace, plugin MCP server and `mcp_tool` hooks with Claude Code 2.1.330 on Linux. |
+| Antigravity | Native global plugin (`agy plugin install`), `_meta["antigravity.google/conversation_id"]`, and `PreInvocation` command hooks with Antigravity CLI 1.5.19 / Hub 2.36.0 on Linux. |
 | Hermes | Native general-plugin APIs at Linux source revision `cb224ae2ffcd2b91f041fa1cf6333e05a2176261`, plus isolated router/bridge/reminder tests. Windows host verification is recorded below. |
 | Providers | No provider-specific API key is required by this package. Reminder text uses the provider already configured in the host. |
 
@@ -63,7 +64,7 @@ Not yet run for this change: CI on Windows and macOS, a native Windows Claude Co
 
 ## Reminder modes
 
-Codex and Claude Code use native local hook context after compaction/tools. Neither appends inside the original tool result. Hosted cloud-only execution is not certified. Other MCP clients can use a per-process profile through `CAMPAIGN_HARNESS=<name>`; only Codex and Claude Code have been tested.
+Codex, Claude Code and Antigravity use native local hook context after compaction. None appends inside the original tool result. Hosted cloud-only execution is not certified. Other MCP clients can use a per-process profile through `CAMPAIGN_HARNESS=<name>`; Codex, Claude Code and Antigravity have been tested.
 
 Hermes projects reminders only for `chat_completions`. It preserves final existing user/tool roles. `anthropic_messages` and `codex_responses` currently receive no reminder. An Anthropic model routed through a Chat Completions gateway can use the supported projection; the model name alone does not establish the request format.
 

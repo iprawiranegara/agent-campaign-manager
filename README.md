@@ -1,10 +1,10 @@
 # Campaign Manager
 
-**Durable task continuity for Codex, Claude Code and Hermes, with a read-only web dashboard.**
+**Durable task continuity for Codex, Claude Code, Antigravity and Hermes, with a read-only web dashboard.**
 
 Keep a long implementation or research campaign connected to its objective after compaction, interruptions and new sessions. Campaign Manager stores a local work ledger, binds a conversation to one selected campaign, and restores a short reminder from that campaign when work continues.
 
-[Install](docs/install.md) · [Dependencies](docs/dependencies.md) · [Codex setup](docs/install-codex.md) · [Claude Code setup](docs/install-claude.md) · [Hermes setup](docs/install-hermes.md) · [Dashboard](docs/dashboard.md) · [Use a campaign](docs/usage.md)
+[Install](docs/install.md) · [Dependencies](docs/dependencies.md) · [Codex setup](docs/install-codex.md) · [Claude Code setup](docs/install-claude.md) · [Antigravity setup](docs/install-antigravity.md) · [Hermes setup](docs/install-hermes.md) · [Dashboard](docs/dashboard.md) · [Use a campaign](docs/usage.md)
 
 ## For agents
 
@@ -44,21 +44,21 @@ Refreshing a reminder is a read. It does not create a new checkpoint record, mar
 
 ## Choose your client
 
-All three adapters run the same core and stdio MCP server. They can share one ledger on a host when configured with the same state directory; their conversation bindings stay separate.
+All four adapters run the same core and stdio MCP server. They can share one ledger on a host when configured with the same state directory; their conversation bindings stay separate.
 
-| | Codex | Claude Code | Hermes |
-| --- | --- | --- | --- |
-| Installation | Local plugin marketplace | Local plugin marketplace | Native standalone plugin and a local MCP router |
-| Binding identity | Native thread metadata | One identity per MCP process, so per session | Runtime conversation identity and authenticated router channels |
-| After compaction | Native hook context | `SessionStart` (`compact`) hook context | Request middleware on the next eligible model request |
-| During tool continuation | Separate model context after the tool | Separate hook context after the tool | Advisory appended to the existing completed tool result |
-| Model request support | Native local Codex hook runtime | Native Claude Code `mcp_tool` hooks | Chat Completions projection |
+| | Codex | Claude Code | Antigravity | Hermes |
+| --- | --- | --- | --- | --- |
+| Installation | Local plugin marketplace | Local plugin marketplace | Local plugin (`agy plugin install`) | Native standalone plugin and a local MCP router |
+| Binding identity | Native thread metadata | One identity per MCP process, so per session | Native conversation metadata (`antigravity.google/conversation_id`) | Runtime conversation identity and authenticated router channels |
+| After compaction | Native hook context | `SessionStart` (`compact`) hook context | `PreInvocation` command hook reading transcript `CHECKPOINT` | Request middleware on the next eligible model request |
+| During tool continuation | Separate model context after the tool | Separate hook context after the tool | `PreInvocation` refresh when bound state changes | Advisory appended to the existing completed tool result |
+| Model request support | Native local Codex hook runtime | Native Claude Code `mcp_tool` hooks | Native Antigravity `PreInvocation` command hooks | Chat Completions projection |
 
 The core and tool definitions contain no client-specific code. The server picks a client profile from two environment variables that the generated descriptors set:
 
 | Variable | Effect |
 | --- | --- |
-| `CAMPAIGN_HARNESS` | Client name, for example `codex` or `claude`. `codex` takes identity from native `_meta.threadId`; any other name gets a per-process identity. `campaign_bind` records this name as the client. |
+| `CAMPAIGN_HARNESS` | Client name, for example `codex`, `claude`, or `antigravity`. `codex` takes identity from native `_meta.threadId`; `antigravity` takes identity from `_meta["antigravity.google/conversation_id"]` and bridges bindings for `PreInvocation`; any other name gets a per-process identity. `campaign_bind` records this name as the client. |
 | `CAMPAIGN_CONTEXT_HOOKS=1` | Enables the reminder callback and per-conversation binding. |
 | neither | Default 14-tool contract with caller-supplied identity, used behind the Hermes router. |
 
@@ -107,6 +107,7 @@ Then follow the client guide:
 
 - **[Codex installation](docs/install-codex.md):** run `campaign-manager prepare codex`, add the generated local marketplace, and review the hooks.
 - **[Claude Code installation](docs/install-claude.md):** run `campaign-manager prepare claude`, add the generated marketplace, install `agent-campaign-manager@campaign-manager`, and start a new session.
+- **[Antigravity installation](docs/install-antigravity.md):** run `campaign-manager prepare antigravity`, validate and install the generated plugin with `agy plugin install`, and start a new session.
 - **[Hermes installation](docs/install-hermes.md):** run `campaign-manager prepare hermes`, review its configuration fragment, and enable it in the selected profile.
 
 Preparation generates standalone installation files outside the npm package. Hook trust and client activation are explicit. Existing output directories are preserved; choose a new `--output` for an update.

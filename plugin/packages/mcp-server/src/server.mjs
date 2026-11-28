@@ -24,8 +24,12 @@ function harnessProfile(env) {
   if (!hooks) return { hooks: false, harness };
   // Harnesses that put a conversation id in tools/call _meta. Every other harness
   // runs one stdio server process per session, so the process is the conversation.
-  const nativeThread = { codex: 'threadId' }[harness] ?? null;
-  return { hooks: true, harness, nativeThread,
+  const nativeThread = { codex: 'threadId', antigravity: 'antigravity.google/conversation_id' }[harness] ?? null;
+  const bindingBridge = harness === 'antigravity';
+  const mcpHookTool = !bindingBridge;
+  return { hooks: true, harness, nativeThread, bindingBridge, mcpHookTool,
+    serverEpoch: bindingBridge ? randomUUID() : null,
+    bindingDir: null,
     processIdentity: nativeThread ? null : `${harness}-process-${randomUUID()}` };
 }
 
@@ -35,8 +39,11 @@ catch (error) { process.stderr.write(`${SERVER_NAME}: ${error.message}\n`); proc
 
 const store = createStore();
 const session = { binding_token: null };
-const hookAdapter = profile.hooks ? await import('./hook-context.mjs') : null;
+const hookAdapter = profile.hooks && profile.mcpHookTool ? await import('./hook-context.mjs') : null;
+const bridge = profile.bindingBridge ? await import('./binding-bridge.mjs') : null;
+if (bridge) profile.bindingDir = bridge.resolveBindingDir(process.env);
 const threadContexts = new Map();
+const bridgedConversations = new Set();
 
 function runtimeIdentity(params) {
   if (!profile.nativeThread) return profile.processIdentity;
@@ -98,7 +105,7 @@ function handle(request) {
   }
   const id = request.id ?? null;
   try {
-    if (request.method === "notifications/initialized" || request.method === "notifications/cancelled") return null;
+    if (request.method.startsWith("notifications/")) return null;
     if (request.method === "ping") return response(id, {});
     if (request.method === "shutdown") return response(id, null);
     if (request.method === "initialize") {
@@ -116,16 +123,45 @@ function handle(request) {
       const name = request.params?.name;
       const args = request.params?.arguments || {};
       try {
-        if (hookAdapter) {
-          if (name === hookAdapter.CONTEXT_TOOL.name && profile.nativeThread && !request.params?._meta?.[profile.nativeThread])
+        if (profile.hooks) {
+          if (hookAdapter && name === hookAdapter.CONTEXT_TOOL.name && profile.nativeThread && !request.params?._meta?.[profile.nativeThread])
             return response(id, toolResult({}));
           const context = runtimeContext(request.params);
-          if (name === hookAdapter.CONTEXT_TOOL.name) return response(id, toolResult(
+          if (hookAdapter && name === hookAdapter.CONTEXT_TOOL.name) return response(id, toolResult(
             hookAdapter.contextHook(context.store, context.hook, args, context.threadId, context.session.binding_token),
           ));
           const actualArgs = name === 'campaign_bind' && args && typeof args === 'object' && !Array.isArray(args)
             ? { ...args, thread_id: context.threadId, client: profile.harness } : args;
-          return response(id, toolResult(invokeTool(context.store, name, actualArgs, context.session)));
+          const result = invokeTool(context.store, name, actualArgs, context.session);
+          if (bridge && name === 'campaign_bind') {
+            const artifactsDir = request.params?._meta?.['antigravity.google/artifacts_dir'] ?? null;
+            const transcriptPath = bridge.transcriptPathFromArtifactsDir(artifactsDir);
+            const checkpoint = transcriptPath ? bridge.latestCheckpointInTranscript(transcriptPath) : null;
+            const boundCheckpointStep = transcriptPath ? (checkpoint ? checkpoint.step_index : -1) : null;
+            bridge.writeAtomicJson(bridge.bindingFilePath(profile.bindingDir, context.threadId), {
+              schema: 1,
+              harness: profile.harness,
+              conversation_id: context.threadId,
+              campaign_id: result.binding.campaign_id,
+              identity_digest: result.binding.identity_digest,
+              run_id: result.binding.run_id,
+              binding_token: result.binding_token,
+              state_dir: context.store.stateDir,
+              pid: process.pid,
+              server_epoch: profile.serverEpoch,
+              bound_at: result.binding.bound_at,
+              bound_checkpoint_step: boundCheckpointStep,
+            });
+            bridgedConversations.add(context.threadId);
+          } else if (bridge && name === 'campaign_unbind') {
+            const filePath = bridge.bindingFilePath(profile.bindingDir, context.threadId);
+            const current = bridge.readSafeJson(filePath);
+            if (!current || current.server_epoch === profile.serverEpoch) {
+              bridge.removeFileQuiet(filePath);
+            }
+            bridgedConversations.delete(context.threadId);
+          }
+          return response(id, toolResult(result));
         }
         return response(id, toolResult(invokeTool(store, name, args, session)));
       } catch (error) {
@@ -156,6 +192,16 @@ input.on("line", (line) => {
 function close() {
   try {
     input.close();
+    if (bridge && profile.bindingDir) {
+      for (const conversationId of bridgedConversations) {
+        const filePath = bridge.bindingFilePath(profile.bindingDir, conversationId);
+        const current = bridge.readSafeJson(filePath);
+        if (current?.server_epoch === profile.serverEpoch) {
+          bridge.removeFileQuiet(filePath);
+        }
+      }
+      bridgedConversations.clear();
+    }
     for (const context of threadContexts.values()) context.store.dispose();
     threadContexts.clear();
     store.dispose();

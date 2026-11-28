@@ -38,5 +38,7 @@ test('client payloads default to stable per-user data directories on each native
     '/users/tester/.local/share/omo-research/clients/codex');
   assert.equal(resolveClientInstallDir('claude', { platform: 'linux', home: '/users/tester', env: {} }),
     '/users/tester/.local/share/omo-research/clients/claude');
+  assert.equal(resolveClientInstallDir('antigravity', { platform: 'linux', home: '/users/tester', env: {} }),
+    '/users/tester/.local/share/omo-research/clients/antigravity');
 });
 

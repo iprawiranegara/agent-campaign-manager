@@ -41,7 +41,7 @@ export function resolveHermesHome({ env = process.env, home = homedir(), platfor
 }
 
 export function resolveClientInstallDir(client, { env = process.env, home = homedir(), platform = process.platform } = {}) {
-  if (!['codex', 'claude', 'hermes'].includes(client)) throw new Error(`Unknown client: ${client}`);
+  if (!['codex', 'claude', 'antigravity', 'hermes'].includes(client)) throw new Error(`Unknown client: ${client}`);
   const path = pathApi(platform);
   let dataHome;
   if (platform === 'win32') {

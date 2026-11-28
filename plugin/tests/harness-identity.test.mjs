@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { spawn, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
+import { mkdtemp, mkdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -9,6 +11,7 @@ import { createStore } from '../packages/campaign-core/src/core.mjs';
 
 const root = join(import.meta.dirname, '..');
 const serverPath = join(root, 'packages/mcp-server/src/server.mjs');
+const agyHookPath = join(root, 'packages/mcp-server/src/antigravity-hook.mjs');
 
 async function seed() {
   const dir = await mkdtemp(join(tmpdir(), 'campaign-harness-'));
@@ -121,4 +124,125 @@ test('invalid harness configuration refuses to start', async () => {
     assert.equal(code, 2, JSON.stringify(env));
     assert.match(err, /agent-campaign-manager:/);
   }
+});
+
+function runAgyHook(payload, bindingDir) {
+  const res = spawnSync(process.execPath, [agyHookPath], {
+    env: { ...process.env, CAMPAIGN_BINDING_DIR: bindingDir },
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+  });
+  assert.equal(res.status, 0, res.stderr);
+  return JSON.parse(res.stdout);
+}
+
+const agyMeta = (convId, artifactsDir) => ({
+  'antigravity.google/conversation_id': convId,
+  ...(artifactsDir ? { 'antigravity.google/artifacts_dir': artifactsDir } : {}),
+});
+
+test('antigravity profile: conversation isolation, bridge permissions, checkpoint reminders, unbind, switch, terminal and cleanup', async () => {
+  const { dir, stateDir, alpha } = await seed();
+  const scope = join(dir, 'scope');
+  const store = createStore({ stateDir });
+  const beta = store.create({ campaign_id: 'beta-harness', objective: 'Second campaign', scope_roots: [scope], actor: 'owner' });
+  store.dispose();
+
+  const bindingDir = join(dir, 'bindings');
+  const artifactsA = join(dir, 'brain-a');
+  const transcriptA = join(artifactsA, '.system_generated', 'logs', 'transcript_full.jsonl');
+  await mkdir(join(artifactsA, '.system_generated', 'logs'), { recursive: true });
+  await writeFile(transcriptA, JSON.stringify({ step_index: 2, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T09:00:00Z' }) + '\n');
+
+  const transcriptB = join(dir, 'brain-b-transcript.jsonl');
+  await writeFile(transcriptB, JSON.stringify({ step_index: 5, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T11:00:00Z' }) + '\n');
+
+  const s = start({ CAMPAIGN_STATE_DIR: stateDir, CAMPAIGN_HARNESS: 'antigravity', CAMPAIGN_CONTEXT_HOOKS: '1', CAMPAIGN_BINDING_DIR: bindingDir });
+  try {
+    const tools = (await s.rpc('tools/list', {})).result.tools.map(t => t.name);
+    assert.equal(tools.length, 14);
+    assert.equal(tools.includes('campaign_context_hook'), false);
+
+    assert.equal((await s.value('campaign_list', {})).code, 'CAMPAIGN_RUNTIME_IDENTITY_REQUIRED');
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir), {});
+
+    const detailA = await s.value('campaign_detail', { campaign_id: alpha.campaign_id }, agyMeta('conv-a', artifactsA));
+    const boundA = await s.value('campaign_bind', bindArgs(detailA), agyMeta('conv-a', artifactsA));
+    assert.equal(boundA.bound_run.client, 'antigravity');
+    assert.equal(boundA.bound_run.thread_id, 'conv-a');
+    assert.equal((await s.value('campaign_status', {}, agyMeta('conv-b'))).code, 'CAMPAIGN_NOT_BOUND');
+
+    const keyA = createHash('sha256').update('conv-a').digest('hex');
+    const bindingFileA = join(bindingDir, `${keyA}.json`);
+    assert.equal(existsSync(bindingFileA), true);
+    if (process.platform !== 'win32') {
+      assert.equal((await stat(bindingFileA)).mode & 0o777, 0o600);
+    }
+
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir), {});
+
+    await writeFile(transcriptA, JSON.stringify({ step_index: 10, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T11:05:00Z' }) + '\n', { flag: 'a' });
+    const first = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    const firstMsg = first.injectSteps?.[0]?.systemMessage?.systemMessage ?? '';
+    assert.match(firstMsg, /\[Campaign checkpoint: read-only advisory; current bound campaign\]/);
+    assert.match(firstMsg, /Campaign: alpha-harness v1/);
+    assert.ok(firstMsg.length <= 2000);
+    const afterRead = createStore({ stateDir });
+    assert.equal(afterRead.detail('alpha-harness').version, alpha.version);
+    afterRead.dispose();
+
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir), {});
+
+    await s.value('campaign_update', { expected_version: 1, actor: 'owner', lifecycle: 'ORIENTING' }, agyMeta('conv-a', artifactsA));
+    const updated = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    assert.match(updated.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /Campaign: alpha-harness v2/);
+
+    await writeFile(transcriptA, JSON.stringify({ step_index: 15, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T11:10:00Z' }) + '\n', { flag: 'a' });
+    const second = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    assert.match(second.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /Campaign: alpha-harness v2/);
+
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-b', transcriptPath: transcriptB }, bindingDir), {});
+
+    await s.value('campaign_unbind', {}, agyMeta('conv-a', artifactsA));
+    assert.equal(existsSync(bindingFileA), false);
+    const cleared = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    assert.match(cleared.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /\[Campaign reminder cleared\]/);
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir), {});
+
+    const detailB = await s.value('campaign_detail', { campaign_id: beta.campaign_id }, agyMeta('conv-a', artifactsA));
+    await s.value('campaign_bind', bindArgs(detailB), agyMeta('conv-a', artifactsA));
+    await writeFile(transcriptA, JSON.stringify({ step_index: 20, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T11:15:00Z' }) + '\n', { flag: 'a' });
+    assert.match(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir).injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /Campaign: beta-harness v1/);
+
+    await s.value('campaign_unbind', {}, agyMeta('conv-a', artifactsA));
+    const detailA2 = await s.value('campaign_detail', { campaign_id: alpha.campaign_id }, agyMeta('conv-a', artifactsA));
+    await s.value('campaign_bind', bindArgs(detailA2), agyMeta('conv-a', artifactsA));
+    const switchedCleared = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    assert.match(switchedCleared.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /\[Campaign reminder cleared\]/);
+    assert.match(switchedCleared.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /binding changed/i);
+    assert.deepEqual(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir), {});
+
+    await writeFile(transcriptA, JSON.stringify({ step_index: 25, source: 'SYSTEM', type: 'CHECKPOINT', status: 'DONE', created_at: '2026-11-28T11:20:00Z' }) + '\n', { flag: 'a' });
+    assert.match(runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir).injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /Campaign: alpha-harness v2/);
+    await s.value('campaign_abandon', { expected_version: 2, actor: 'owner', run_id: 'run-1', reason: 'done' }, agyMeta('conv-a', artifactsA));
+    const terminalCleared = runAgyHook({ conversationId: 'conv-a', transcriptPath: transcriptA }, bindingDir);
+    assert.match(terminalCleared.injectSteps?.[0]?.systemMessage?.systemMessage ?? '', /terminal/i);
+  } finally {
+    await s.stop();
+  }
+
+  const s2 = start({ CAMPAIGN_STATE_DIR: stateDir, CAMPAIGN_HARNESS: 'antigravity', CAMPAIGN_CONTEXT_HOOKS: '1', CAMPAIGN_BINDING_DIR: bindingDir });
+  const detailB2 = await s2.value('campaign_detail', { campaign_id: beta.campaign_id }, agyMeta('conv-c', artifactsA));
+  await s2.value('campaign_bind', bindArgs(detailB2), agyMeta('conv-c', artifactsA));
+  const keyC = createHash('sha256').update('conv-c').digest('hex');
+  const bindingFileC = join(bindingDir, `${keyC}.json`);
+  assert.equal(existsSync(bindingFileC), true);
+  await s2.stop();
+  assert.equal(existsSync(bindingFileC), false);
+
+  await writeFile(bindingFileC, JSON.stringify({ schema: 1, harness: 'antigravity', conversation_id: 'conv-c', campaign_id: 'beta-harness', identity_digest: detailB2.identity_digest, run_id: 'run-1', binding_token: 'tok', state_dir: stateDir, pid: 99999999, server_epoch: 'x', bound_at: new Date().toISOString(), bound_checkpoint_step: 25 }));
+  assert.deepEqual(runAgyHook({ conversationId: 'conv-c', transcriptPath: transcriptA }, bindingDir), {});
+  assert.equal(existsSync(bindingFileC), false);
+
+  await rm(dir, { recursive: true, force: true });
 });

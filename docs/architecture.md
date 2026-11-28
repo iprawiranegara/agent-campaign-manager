@@ -13,6 +13,12 @@ Claude Code plugin and mcp_tool hooks
   -> shared campaign core
   -> local SQLite ledger
 
+Antigravity native plugin and PreInvocation command hook
+  -> conversation-scoped MCP sessions via _meta["antigravity.google/conversation_id"]
+  -> private per-conversation binding bridge in PLUGIN_DATA/bindings
+  -> shared campaign core
+  -> local SQLite ledger
+
 Hermes native plugin tools and request middleware
   -> existing Hermes MCP client and permissions
   -> authenticated local router, one child server per conversation route
@@ -29,11 +35,11 @@ Browser dashboard
 
 The database stores campaigns, work packages, receipts, reviewed outcomes and event history. Expected versions protect writes. An opening identity digest covers immutable fields such as objective, charter, accountable primary and scope. The phase is mutable metadata.
 
-Bindings are in-memory session state. The server's client profile comes from `CAMPAIGN_HARNESS` and `CAMPAIGN_CONTEXT_HOOKS`. Codex scopes stores/tokens by trusted native `_meta.threadId`. Claude Code runs one server process per session, so the server assigns that process an identity (`claude-process-<uuid>`) and ignores model-supplied `thread_id`/`client` on bind. Hermes signs the tool, arguments, route, timestamp and nonce with a per-plugin-process private channel key. Its router rejects forgery, replay and stale binding tokens. The model does not supply the trusted routing identity. These controls separate conversations and profiles within the intended host; another process running as the same OS user is outside that boundary.
+Bindings are in-memory session state. The server's client profile comes from `CAMPAIGN_HARNESS` and `CAMPAIGN_CONTEXT_HOOKS`. Codex scopes stores/tokens by trusted native `_meta.threadId`. Antigravity scopes stores/tokens by trusted native `_meta["antigravity.google/conversation_id"]` and mirrors active binding metadata into a private `0600` file under `${PLUGIN_DATA}/bindings` (or `CAMPAIGN_BINDING_DIR`) for its short-lived `PreInvocation` command hook, cleaning it on unbind or server exit. Claude Code runs one server process per session, so the server assigns that process an identity (`claude-process-<uuid>`) and ignores model-supplied `thread_id`/`client` on bind. Hermes signs the tool, arguments, route, timestamp and nonce with a per-plugin-process private channel key. Its router rejects forgery, replay and stale binding tokens. The model does not supply the trusted routing identity. These controls separate conversations and profiles within the intended host; another process running as the same OS user is outside that boundary.
 
 ## Reminder delivery
 
-Codex and Claude Code enable the reminder callback with `CAMPAIGN_HARNESS=<client>` and `CAMPAIGN_CONTEXT_HOOKS=1` (Codex also accepts the older `CODEX_CAMPAIGN_CONTEXT_HOOKS=1`). Their `SessionStart(compact)` hook activates the current binding; `PostToolUse` and `UserPromptSubmit` read fresh state. A text digest suppresses duplicates retained in native history. Missing identity, unbind, switch, terminal state or a read failure invalidates the active reminder. A new binding requires compaction again.
+Codex and Claude Code enable the reminder callback with `CAMPAIGN_HARNESS=<client>` and `CAMPAIGN_CONTEXT_HOOKS=1` (Codex also accepts the older `CODEX_CAMPAIGN_CONTEXT_HOOKS=1`). Their `SessionStart(compact)` hook activates the current binding; `PostToolUse` and `UserPromptSubmit` read fresh state. Antigravity enables the binding bridge with `CAMPAIGN_HARNESS=antigravity` and `CAMPAIGN_CONTEXT_HOOKS=1`; its `PreInvocation` command hook detects new `SYSTEM` `CHECKPOINT` compaction steps in the conversation transcript and injects a bounded `systemMessage`. A text digest suppresses duplicates retained in native history. Missing identity, unbind, switch, terminal state or a read failure invalidates the active reminder. A new binding requires compaction again.
 
 Hermes uses its runtime compaction event and `llm_request` middleware. For Chat Completions, it appends a labelled advisory to the final existing user message or completed tool result in a copied request. It preserves roles, tool-call IDs, preceding messages and the system prefix. Incomplete tool groups, assistant endings and unsupported content/modes receive no projection. Original transcript messages are not rewritten. A failed read suppresses refresh until another compaction.
 

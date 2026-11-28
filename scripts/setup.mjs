@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createStore } from '../plugin/packages/campaign-core/src/core.mjs';
@@ -7,11 +7,12 @@ import { resolveClientInstallDir, resolveHermesHome } from './paths.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PLUGIN_NAME = 'agent-campaign-manager';
-const usage = 'Usage: node scripts/setup.mjs <init|codex|claude|hermes> --state-dir <absolute-directory> [--output <absolute-directory>] [--hermes-home <absolute-profile>]';
+const usage = 'Usage: node scripts/setup.mjs <init|codex|claude|antigravity|hermes> --state-dir <absolute-directory> [--output <absolute-directory>] [--hermes-home <absolute-profile>]';
 
 function parseArgs(argv) {
-  const [action, ...optionsArgv] = argv;
-  if (!['init', 'codex', 'claude', 'hermes'].includes(action)) throw new Error(usage);
+  const [rawAction, ...optionsArgv] = argv;
+  const action = rawAction === 'agy' ? 'antigravity' : rawAction;
+  if (!['init', 'codex', 'claude', 'antigravity', 'hermes'].includes(action)) throw new Error(usage);
   const options = {};
   for (let i = 0; i < optionsArgv.length; i += 2) {
     const key = optionsArgv[i];
@@ -53,7 +54,7 @@ async function runSetup(argv) {
       created: !databaseExists,
       campaign_count: campaignCount,
       next_actions: [
-        'Run campaign-manager prepare codex, campaign-manager prepare claude or campaign-manager prepare hermes to generate reviewable client files.',
+        'Run campaign-manager prepare codex, campaign-manager prepare claude, campaign-manager prepare antigravity or campaign-manager prepare hermes to generate reviewable client files.',
         'Run campaign-manager dashboard after initialization to view campaigns locally.',
       ],
     }));
@@ -77,13 +78,72 @@ async function runSetup(argv) {
     }
   }
 
-  mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
-  mkdirSync(output, { mode: 0o700 });
-  cpSync(join(root, 'plugin'), join(output, 'plugin'), { recursive: true });
   const save = (path, value) => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
   };
+
+  if (action === 'antigravity') {
+    const pluginDir = join(output, PLUGIN_NAME);
+    mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
+    mkdirSync(output, { mode: 0o700 });
+    cpSync(join(root, 'plugin'), pluginDir, { recursive: true });
+    for (const removeName of ['.codex-plugin', '.mcp.example.json', 'hooks', 'package.json', 'scripts', 'tests']) {
+      rmSync(join(pluginDir, removeName), { recursive: true, force: true });
+    }
+    const codexManifest = JSON.parse(readFileSync(join(root, 'plugin', '.codex-plugin', 'plugin.json'), 'utf8'));
+    save(join(pluginDir, 'plugin.json'), {
+      $schema: 'https://antigravity.google/schemas/v1/plugin.json',
+      name: PLUGIN_NAME,
+      displayName: 'Agent Campaign Manager',
+      version: codexManifest.version,
+      description: 'Durable campaign ledger, skills and post-compaction reminders for long-running Antigravity work.',
+      author: codexManifest.author,
+      homepage: 'https://github.com/iprawiranegara/agent-campaign-manager',
+      repository: 'https://github.com/iprawiranegara/agent-campaign-manager',
+      logo: 'assets/logo.svg',
+      suggestedPrompts: [
+        'List existing campaigns and inspect one before binding this session',
+        'Preflight the bound campaign before dispatching the next work package',
+        'Review campaign receipts, open gates, and next permitted actions',
+      ],
+    });
+    save(join(pluginDir, 'mcp_config.json'), {
+      mcpServers: {
+        campaign: {
+          command: process.execPath,
+          args: ['${PLUGIN_ROOT}/packages/mcp-server/src/server.mjs'],
+          env: { CAMPAIGN_HARNESS: 'antigravity', CAMPAIGN_CONTEXT_HOOKS: '1', CAMPAIGN_STATE_DIR: state },
+        },
+      },
+    });
+    save(join(pluginDir, 'hooks.json'), {
+      'campaign-context-reminder': {
+        PreInvocation: [
+          {
+            type: 'command',
+            command: `${JSON.stringify(process.execPath)} ./packages/mcp-server/src/antigravity-hook.mjs`,
+            timeout: 5,
+          },
+        ],
+      },
+    });
+    console.log(JSON.stringify({
+      output,
+      plugin_path: pluginDir,
+      state_dir: state,
+      next_actions: [
+        `Review the generated plugin at ${pluginDir}, MCP descriptor at ${join(pluginDir, 'mcp_config.json')} and hooks at ${join(pluginDir, 'hooks.json')}.`,
+        `Validate and install it with Antigravity using agy plugin validate --strict "${pluginDir}", then agy plugin install "${pluginDir}" and agy plugin list.`,
+        'Start a new Antigravity session; preparation never edits Antigravity configuration.',
+      ],
+    }));
+    return;
+  }
+
+  mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
+  mkdirSync(output, { mode: 0o700 });
+  cpSync(join(root, 'plugin'), join(output, 'plugin'), { recursive: true });
 
   if (action === 'codex') {
     save(join(output, 'plugin', '.mcp.json'), {

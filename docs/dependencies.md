@@ -48,4 +48,4 @@ Both Codex procedures come from the upstream projects and weren't re-tested for 
 
 ## Other clients
 
-Both projects document installation for further clients, including Claude Code; use their READMEs for that route. Campaign Manager has adapters for Codex, Claude Code and Hermes. The Claude Code routes of the two dependencies were not re-tested for this release.
+Both projects document installation for further clients, including Claude Code and Antigravity; use their READMEs for those routes (`agy plugin import` can import Gemini CLI or Claude Code plugins into Antigravity). Campaign Manager has adapters for Codex, Claude Code, Antigravity and Hermes. The Claude Code routes of the two dependencies were not re-tested for this release.

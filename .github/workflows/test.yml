@@ -52,6 +52,7 @@ jobs:
           XDG_STATE_HOME="$private_state" node "$cli" init
           XDG_STATE_HOME="$private_state" node "$cli" prepare codex --output "$state/codex"
           XDG_STATE_HOME="$private_state" node "$cli" prepare claude --output "$state/claude"
+          XDG_STATE_HOME="$private_state" node "$cli" prepare antigravity --output "$state/antigravity"
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -97,6 +98,7 @@ jobs:
           node $cli init
           node $cli prepare codex --output (Join-Path $stateRoot 'codex')
           node $cli prepare claude --output (Join-Path $stateRoot 'claude')
+          node $cli prepare antigravity --output (Join-Path $stateRoot 'antigravity')
 
   browser:
     runs-on: ubuntu-latest

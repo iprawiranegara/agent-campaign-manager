@@ -48,7 +48,7 @@ test("campaign core and tool contract carry no harness names", async () => {
   for (const path of ["packages/campaign-core/src/core.mjs", "packages/campaign-core/src/sqlite.mjs", "packages/mcp-server/src/tools.mjs"]) {
     // The legacy state-directory alias is the only accepted harness-named token.
     const contents = (await readFile(join(root, path), "utf8")).replaceAll("CODEX_RESEARCH_CAMPAIGN_STATE_DIR", "");
-    assert.doesNotMatch(contents, /codex|claude|hermes/i, path);
+    assert.doesNotMatch(contents, /codex|claude|hermes|antigravity/i, path);
   }
   for (const skill of ["campaign-orchestrator", "campaign-discovery", "campaign-finish", "campaign-resume"]) {
     assert.doesNotMatch(await readFile(join(root, "skills", skill, "SKILL.md"), "utf8"), /codex/i, skill);

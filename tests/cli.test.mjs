@@ -57,7 +57,7 @@ test('help and version are available without touching campaign state', async () 
   const help = run(['--help'], { CODEX_RESEARCH_CAMPAIGN_STATE_DIR: join(dir, 'state') });
   assert.equal(help.status, 0, help.stderr);
   assert.match(help.stdout, /init/);
-  assert.match(help.stdout, /prepare <codex\|claude\|hermes>/);
+  assert.match(help.stdout, /prepare <codex\|claude\|antigravity\|hermes>/);
   assert.match(help.stdout, /dashboard/);
 
   const version = run(['--version'], { CODEX_RESEARCH_CAMPAIGN_STATE_DIR: join(dir, 'state') });
@@ -104,6 +104,20 @@ test('prepare codex keeps a stable explicit output and does not overwrite it', a
   assert.notEqual(duplicate.status, 0);
   assert.match(duplicate.stderr, /already exists|Choose a new/);
   assert.equal(await readFile(marker, 'utf8'), 'preserve');
+}));
+
+test('prepare antigravity (and agy alias) generates a standalone plugin without overwriting existing output', async () => fixture(async dir => {
+  const state = join(dir, 'state');
+  initState(state);
+  const out = join(dir, 'agy');
+  const prepared = run(['prepare', 'agy', '--state-dir', state, '--output', out]);
+  assert.equal(prepared.status, 0, prepared.stderr);
+  const pluginDir = join(out, 'agent-campaign-manager');
+  const mcp = JSON.parse(await readFile(join(pluginDir, 'mcp_config.json'), 'utf8'));
+  assert.equal(mcp.mcpServers.campaign.env.CAMPAIGN_STATE_DIR, state);
+  assert.equal(mcp.mcpServers.campaign.env.CAMPAIGN_HARNESS, 'antigravity');
+  const duplicate = run(['prepare', 'antigravity', '--state-dir', state, '--output', out]);
+  assert.notEqual(duplicate.status, 0);
 }));
 
 test('prepare hermes provisions channels under the selected native profile before producing its fragment', async () => fixture(async dir => {

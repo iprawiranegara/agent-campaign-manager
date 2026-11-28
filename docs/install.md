@@ -41,10 +41,11 @@ Both accept an HTTPS archive URL, such as a release asset. Supply the SHA-256 fr
 ```sh
 campaign-manager prepare codex
 campaign-manager prepare claude
+campaign-manager prepare antigravity
 campaign-manager prepare hermes
 ```
 
-Each prints its generated locations and the next activation steps. The files are standalone; keep their directories in place while the client uses them. Follow the [Codex](install-codex.md), [Claude Code](install-claude.md) and [Hermes](install-hermes.md) guides to review configuration and activate the plugin.
+Each prints its generated locations and the next activation steps. The files are standalone; keep their directories in place while the client uses them. Follow the [Codex](install-codex.md), [Claude Code](install-claude.md), [Antigravity](install-antigravity.md) and [Hermes](install-hermes.md) guides to review configuration and activate the plugin.
 
 ## State selection
 

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "Durable task continuity for Codex, Claude Code and Hermes.",
+  "description": "Durable task continuity for Codex, Claude Code, Antigravity and Hermes.",
   "files": [
     "bin/",
     "scripts/",
