@@ -43,3 +43,7 @@ Every mutation includes the current `expected_version` and `actor`. Do not spawn
 - If recovery fails, report the exact error and continue independent authorized work where possible. Do not keep debugging the manager at the expense of the user's task.
 
 `campaign_unbind` clears only the current session binding. It does not reload hooks or change the plugin manifest. Call it before switching campaigns in the same session. A fresh session must repeat discovery and binding.
+
+## Codex only: Octopus Mode with an active campaign
+
+Use the dedicated Secretary protocol in multi-agent-organization for active Codex Octopus campaigns. It overrides the child submission default above. The Secretary registers parent-assigned packages and files attributed receipts unless direct worker attestation is required. The parent alone reconciles and closes.

@@ -18,3 +18,7 @@ Record receipts for:
 - citation or academic-integrity review.
 
 Search results, memory, agent summaries, and a database row are leads until the underlying evidence is resolved. Do not present an unsupported inference as a source fact. If a method or source gate is not passed, keep the campaign at the current gate and report the single next permitted action.
+
+## Codex only: Octopus Mode with an active campaign
+
+The Secretary records source and method evidence with original attribution. Researchers retain analysis and the parent retains acceptance. Never promote a proposed decision to an approved one.

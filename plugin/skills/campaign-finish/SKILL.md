@@ -18,3 +18,7 @@ Do not finish from a chat summary. Call `campaign_status` with `view: "full"` an
 Use `campaign_finish` only with a bound session and closeout evidence that satisfies the requested closure kind. Use `campaign_abandon` when the owner intentionally terminates the campaign; include the reason and limitations. Neither operation deletes the SQLite journal or snapshots.
 
 If evidence is missing, keep the campaign open or move it to the permitted waiting or blocked state. Call `campaign_unbind` after the terminal response when the session should return to discovery mode.
+
+## Codex only: Octopus Mode with an active campaign
+
+The Secretary prepares the evidence index and remaining issues. The parent checks the required sections, adjudicates and alone calls campaign_finish or campaign_abandon.
