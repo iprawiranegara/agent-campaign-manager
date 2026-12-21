@@ -2,6 +2,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { composeCodex } from './compose-codex.mjs';
 import { createStore } from '../plugin/packages/campaign-core/src/core.mjs';
 import { resolveClientInstallDir, resolveHermesHome } from './paths.mjs';
 
@@ -143,9 +144,14 @@ async function runSetup(argv) {
 
   mkdirSync(dirname(output), { recursive: true, mode: 0o700 });
   mkdirSync(output, { mode: 0o700 });
-  cpSync(join(root, 'plugin'), join(output, 'plugin'), { recursive: true });
+  const shared = join(root, 'plugin', 'skills');
+  cpSync(join(root, 'plugin'), join(output, 'plugin'), {
+    recursive: true,
+    filter: path => action !== 'codex' || path !== shared,
+  });
 
   if (action === 'codex') {
+    composeCodex(shared, join(root, 'adapters', 'codex', 'skills'), join(output, 'plugin', 'skills'));
     save(join(output, 'plugin', '.mcp.json'), {
       mcpServers: {
         'research-campaign': {

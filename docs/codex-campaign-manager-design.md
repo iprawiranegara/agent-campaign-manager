@@ -1,6 +1,6 @@
 # Codex Campaign Manager: technical design
 
-**Status: proposed.** This is the design for the [product specification](codex-campaign-manager-spec.md). Paths under `adapters/codex/` below are proposed source paths. Existing interfaces are described in [Architecture](architecture.md), [Usage](usage.md) and [Codex setup](install-codex.md).
+**Status: design and verification criteria.** This is the design for the [product specification](codex-campaign-manager-spec.md). Paths under `adapters/codex/` are maintained in this repository. Existing interfaces are described in [Architecture](architecture.md), [Usage](usage.md) and [Codex setup](install-codex.md).
 
 ## 1. Component boundary
 
@@ -20,7 +20,7 @@ The default workflow must work without personal instruction files or a private t
 
 Today [setup.mjs](../scripts/setup.mjs) copies the plugin tree for multiple clients and copies shared skills into the Hermes installation. Putting a Codex-only skill in the shared skill directory would distribute it to other clients.
 
-Proposed source layout:
+Source layout:
 
 ```text
 plugin/skills/                              shared campaign procedures
@@ -118,7 +118,7 @@ For example, correcting a column heading calls for checking its meaning and rend
 ## 6. Recovery, cost and closeout
 
 - Give each distinct submission a stable campaign-scoped receipt ID. For a version conflict refresh once, check whether the intended change still applies and retry at most once. After a lost acknowledgement inspect the receipt and affected state first. A matching ID with different evidence is a conflict. Never replay an unresolved write.
-- On compaction use the bounded reminder as a pointer. Inspect relevant records as needed. On restart bind explicitly. Never infer authority from a reminder. Keep current response and reminder budgets. Follow section pagination when full coverage is required.
+- On compaction use the bounded reminder as a pointer. Inspect relevant records as needed. On restart bind explicitly. Never infer authority from a reminder. Keep the installed response and reminder budgets. Follow section pagination when supported; otherwise use the installed status view.
 - Before replacing the secretary, unbind or terminate the prior writer and confirm retirement. If uncertain, suspend routine writes. Transfer campaign identity, last verified version, current owners, package and receipt IDs, pending submissions, accepted references, blockers and next decisions. The replacement verifies its own binding and preflight before writing.
 - At an existing milestone, compare work completed with lead activity, repeated builds, worker churn and review rounds. Reassign recurring execution or batch related checks when warranted. Never discard an applicable safety or acceptance check to meet a cost target.
 - For closure, follow the shared finish procedure, including full required section review. Summarize delivery, evidence and inheritance, owner decisions and remaining limitations in one report. Use full or qualified closure only when its existing conditions hold. The parent performs closure.

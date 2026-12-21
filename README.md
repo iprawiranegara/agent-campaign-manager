@@ -18,6 +18,10 @@ Campaign Manager makes that assignment explicit. You select a campaign and bind 
 
 This is useful for work that spans many tool calls or sessions: a repository migration, a data pipeline, a literature review, or a research deliverable with several workstreams. Ordinary short tasks do not need a campaign.
 
+## Persistent campaigns in Codex
+
+The [Codex component](docs/install-codex.md#persistent-campaigns) adds executive delegation to the existing plugin. A lead retains decisions, workers can report directly to a dedicated secretary, and reviewers record which evidence still applies after changes. Ordinary campaigns keep their usual workflow. Models, permissions and agent availability come from the host.
+
 ## What happens during a campaign
 
 ```mermaid

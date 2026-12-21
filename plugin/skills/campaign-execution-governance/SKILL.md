@@ -21,7 +21,3 @@ After work:
 3. Reconcile the child package only after the parent has checked the evidence.
 
 Do not claim a consumer-facing change from configuration or unit tests alone. Stop when live consumer proof is required but not authorized or not passing.
-
-## Codex only: Octopus Mode with an active campaign
-
-The Secretary registers the parent's scope and records evidence from the named producer. Keep parent diff review, verification and reconciliation.

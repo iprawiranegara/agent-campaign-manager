@@ -1,6 +1,6 @@
 # Codex Campaign Manager: product specification
 
-**Status: proposed.** This document describes a component of Agent Campaign Manager. It does not announce a release. See the [technical design](codex-campaign-manager-design.md) and [current campaign workflow](usage.md).
+**Status: component specification.** This document describes a component of Agent Campaign Manager. It does not announce a release. See the [technical design](codex-campaign-manager-design.md) and [current campaign workflow](usage.md).
 
 ## Purpose
 

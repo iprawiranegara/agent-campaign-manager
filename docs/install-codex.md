@@ -80,3 +80,11 @@ These commands remove plugin registration/cache, not your ledger. Preserve the s
 | Hook reports modified contents | Review and trust the current installed plugin; do not copy old trust hashes. |
 
 Installation format: [official plugin packaging](https://developers.openai.com/plugins/build/plugins). Hook lifecycle and review: [official hooks documentation](https://learn.chatgpt.com/docs/hooks).
+
+## Persistent campaigns
+
+Use a prepared Codex plugin from a revision containing the component. Earlier archives do not gain it through a settings change. Prepare into a new output directory, review the generated files, then use the normal marketplace refresh process. Keep the prior directory for rollback. Never copy shared skills over a prepared installation.
+
+In a fresh session check for both `campaign-orchestrator` and `codex-campaign-manager`. After selecting and binding a campaign, explicitly request executive delegation if the host does not signal persistence. Example: “Use executive delegation for this campaign. Keep one secretary, return corrections to the original owners and report which evidence applies to the final revision.”
+
+This is an instruction workflow. It does not enable persistent execution, install a model, grant tools or enforce roles on the server. If direct messages are unavailable, workers can send compact evidence references through the lead. See the [operating rules](../adapters/codex/skills/codex-campaign-manager/SKILL.md), [specification](codex-campaign-manager-spec.md) and [design](codex-campaign-manager-design.md).

@@ -10,6 +10,7 @@
     "scripts/",
     "install/",
     "plugin/",
+    "adapters/codex/skills/",
     "hermes/*.py",
     "hermes/*.mjs",
     "hermes/*.yaml",
