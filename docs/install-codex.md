@@ -10,8 +10,8 @@ Linux/macOS:
 
 ```sh
 campaign-manager init
-campaign-manager prepare codex --output "$HOME/.local/share/agent-campaign-manager/codex-0.2.0"
-codex plugin marketplace add "$HOME/.local/share/agent-campaign-manager/codex-0.2.0" --json
+campaign-manager prepare codex --output "$HOME/.local/share/agent-campaign-manager/codex-0.3.0"
+codex plugin marketplace add "$HOME/.local/share/agent-campaign-manager/codex-0.3.0" --json
 codex plugin add agent-campaign-manager@campaign-manager --json
 codex plugin list --json
 ```
@@ -19,7 +19,7 @@ codex plugin list --json
 Native Windows PowerShell:
 
 ```powershell
-$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/codex-0.2.0'
+$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/codex-0.3.0'
 campaign-manager init
 campaign-manager prepare codex --output $campaignInstall
 codex plugin marketplace add $campaignInstall --json

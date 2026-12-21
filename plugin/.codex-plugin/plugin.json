@@ -1,6 +1,6 @@
 {
   "name": "agent-campaign-manager",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Durable state and handoffs for long-running Codex research, engineering, and other substantial campaigns.",
   "author": {
     "name": "Izzu Prawiranegara"

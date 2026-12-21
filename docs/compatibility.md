@@ -2,7 +2,7 @@
 
 ## Supported installation target
 
-The 0.2.0 release targets native Windows, Linux and macOS. Node 24+ is the baseline. The verification record below separates GitHub Actions runs from native host runs. There are no npm runtime dependencies. Python is supplied by the Hermes installation; `pytest` is a development dependency only.
+The 0.3.0 release targets native Windows, Linux and macOS. Node 24+ is the baseline. The verification record below separates GitHub Actions runs from native host runs. There are no npm runtime dependencies. Python is supplied by the Hermes installation; `pytest` is a development dependency only.
 
 | Surface | Verified boundary |
 | --- | --- |
@@ -18,6 +18,10 @@ Codex must support native `_meta.threadId` forwarding and MCP-tool hooks. Claude
 Native Windows channel protection uses Windows PowerShell 5.1+ and NTFS ownership/access-control APIs. Linux and macOS retain POSIX permission checks. An insecure channel directory/key or failed security check rejects dispatch. The shared core rejects paths outside scope using native path separators.
 
 CI covers the package on all three systems. Native client SDK tests also need compatible local Hermes/Codex installations, so they ran only on the hosts listed below.
+
+## 0.3.0 verification scope
+
+The Codex component adds instructions for persistent campaigns and direct reporting. The package tests check client isolation, repeat preparation and invalid inputs. Native host checks from 0.2.0 below are historical. The 0.3.0 release does not repeat the full native client matrix or a long-duration campaign. Optional Hermes source integration and external OMO checks require separate installations. See the GitHub release notes for the exact build and CI results.
 
 ## 0.2.0 verification record
 

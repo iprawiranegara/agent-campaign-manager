@@ -1,5 +1,5 @@
 name: campaign-manager
-version: 0.2.0
+version: 0.3.0
 description: Conversation-isolated access to the existing Campaign Manager with native MCP permissions.
 author: Izzu Prawiranegara
 kind: standalone

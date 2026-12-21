@@ -1207,7 +1207,7 @@ export class CampaignStore {
     agent_id: agentId = "primary-orchestrator",
     model = null,
     provider = null,
-    adapter_version: adapterVersion = "0.2.0",
+    adapter_version: adapterVersion = "0.3.0",
     run_id: runId = null,
   }) {
     const id = requireCampaignId(campaignId);
@@ -1270,7 +1270,7 @@ export class CampaignStore {
     agent_id: agentId = "primary-orchestrator",
     model = null,
     provider = null,
-    adapter_version: adapterVersion = "0.2.0",
+    adapter_version: adapterVersion = "0.3.0",
   }) {
     const id = requireCampaignId(campaignId);
     if (!Number.isInteger(expectedVersion)) invalid("expected_version", "expected_version must be an integer", "integer", expectedVersion);

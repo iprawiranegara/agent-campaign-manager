@@ -6,10 +6,10 @@ The default campaign profile also expects [Superpowers](https://github.com/obra/
 
 ## npm archive: Windows, Linux and macOS
 
-Build `agent-campaign-manager-0.2.0.tgz` from a clone with `npm pack --ignore-scripts`, or download it with its SHA-256 from a [GitHub release](https://github.com/iprawiranegara/agent-campaign-manager/releases). From the directory that holds the archive:
+Build `agent-campaign-manager-0.3.0.tgz` from a clone with `npm pack --ignore-scripts`, or download it with its SHA-256 from a [GitHub release](https://github.com/iprawiranegara/agent-campaign-manager/releases). From the directory that holds the archive:
 
 ```sh
-npm install --global --ignore-scripts ./agent-campaign-manager-0.2.0.tgz
+npm install --global --ignore-scripts ./agent-campaign-manager-0.3.0.tgz
 campaign-manager --version
 campaign-manager init
 ```
@@ -25,13 +25,13 @@ The wrappers install the same npm archive with lifecycle scripts disabled. They 
 Linux/macOS, from a source or downloaded installer directory:
 
 ```sh
-sh install/install.sh ./agent-campaign-manager-0.2.0.tgz
+sh install/install.sh ./agent-campaign-manager-0.3.0.tgz
 ```
 
 Windows PowerShell:
 
 ```powershell
-& ./install/install.ps1 -Source ./agent-campaign-manager-0.2.0.tgz
+& ./install/install.ps1 -Source ./agent-campaign-manager-0.3.0.tgz
 ```
 
 Both accept an HTTPS archive URL, such as a release asset. Supply the SHA-256 from the release through `--sha256` or `-Sha256`; URL downloads require a checksum. Download and inspect an installer using `curl` or `Invoke-WebRequest`, then run the downloaded file. Don't pipe an installer into `Invoke-Expression`.

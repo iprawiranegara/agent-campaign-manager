@@ -10,16 +10,16 @@ Linux/macOS:
 
 ```sh
 campaign-manager init
-campaign-manager prepare antigravity --output "$HOME/.local/share/agent-campaign-manager/antigravity-0.2.0"
-agy plugin validate --strict "$HOME/.local/share/agent-campaign-manager/antigravity-0.2.0/agent-campaign-manager"
-agy plugin install "$HOME/.local/share/agent-campaign-manager/antigravity-0.2.0/agent-campaign-manager"
+campaign-manager prepare antigravity --output "$HOME/.local/share/agent-campaign-manager/antigravity-0.3.0"
+agy plugin validate --strict "$HOME/.local/share/agent-campaign-manager/antigravity-0.3.0/agent-campaign-manager"
+agy plugin install "$HOME/.local/share/agent-campaign-manager/antigravity-0.3.0/agent-campaign-manager"
 agy plugin list
 ```
 
 Native Windows PowerShell:
 
 ```powershell
-$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/antigravity-0.2.0'
+$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/antigravity-0.3.0'
 campaign-manager init
 campaign-manager prepare antigravity --output $campaignInstall
 agy plugin validate --strict (Join-Path $campaignInstall 'agent-campaign-manager')

@@ -98,7 +98,7 @@ Campaign Manager isn't listed on the npm registry; npm installs it from its arch
 git clone https://github.com/iprawiranegara/agent-campaign-manager.git
 cd agent-campaign-manager
 npm pack --ignore-scripts
-npm install --global --ignore-scripts ./agent-campaign-manager-0.2.0.tgz
+npm install --global --ignore-scripts ./agent-campaign-manager-0.3.0.tgz
 campaign-manager --help
 campaign-manager init
 ```

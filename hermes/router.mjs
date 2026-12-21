@@ -148,7 +148,7 @@ async function handle(request) {
   if (!request || request.jsonrpc !== '2.0' || typeof request.method !== 'string') return {jsonrpc:'2.0',id:request?.id ?? null,error:{code:-32600,message:'Invalid request'}};
   if (request.method.startsWith('notifications/')) return null;
   const base={jsonrpc:'2.0',id:request.id ?? null};
-  if (request.method === 'initialize') return {...base,result:{protocolVersion:request.params?.protocolVersion || '2025-06-18',capabilities:{tools:{listChanged:false}},serverInfo:{name:'hermes-campaign-router',version:'0.2.0'}}};
+  if (request.method === 'initialize') return {...base,result:{protocolVersion:request.params?.protocolVersion || '2025-06-18',capabilities:{tools:{listChanged:false}},serverInfo:{name:'hermes-campaign-router',version:'0.3.0'}}};
   if (request.method === 'tools/list') return {...base,result:{tools:TOOL_DEFINITIONS.map(t => ({...t,annotations:{readOnlyHint:readOnly.has(t.name)}}))}};
   if (request.method === 'ping') return {...base,result:{}};
   if (request.method === 'tools/call') return {...base,result:await invoke(request.params?.name,request.params?.arguments)};

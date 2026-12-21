@@ -11,14 +11,14 @@ Linux/macOS:
 ```sh
 export HERMES_HOME="${HERMES_HOME:-$HOME/.hermes}"
 campaign-manager init
-campaign-manager prepare hermes --hermes-home "$HERMES_HOME" --output "$HOME/.local/share/agent-campaign-manager/hermes-0.2.0"
+campaign-manager prepare hermes --hermes-home "$HERMES_HOME" --output "$HOME/.local/share/agent-campaign-manager/hermes-0.3.0"
 ```
 
 Native Windows PowerShell:
 
 ```powershell
 if (-not $env:HERMES_HOME) { $env:HERMES_HOME = Join-Path $env:LOCALAPPDATA 'hermes' }
-$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/hermes-0.2.0'
+$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/hermes-0.3.0'
 campaign-manager init
 campaign-manager prepare hermes --hermes-home $env:HERMES_HOME --output $campaignInstall
 ```
@@ -31,7 +31,7 @@ On Linux/macOS, link the prepared plugin:
 
 ```sh
 mkdir -p "$HERMES_HOME/plugins"
-test ! -e "$HERMES_HOME/plugins/campaign-manager" && test ! -L "$HERMES_HOME/plugins/campaign-manager" && ln -s "$HOME/.local/share/agent-campaign-manager/hermes-0.2.0/hermes" "$HERMES_HOME/plugins/campaign-manager"
+test ! -e "$HERMES_HOME/plugins/campaign-manager" && test ! -L "$HERMES_HOME/plugins/campaign-manager" && ln -s "$HOME/.local/share/agent-campaign-manager/hermes-0.3.0/hermes" "$HERMES_HOME/plugins/campaign-manager"
 ```
 
 On Windows, copy the plugin directory; no developer mode or symbolic-link privilege is needed:

@@ -10,8 +10,8 @@ Linux/macOS:
 
 ```sh
 campaign-manager init
-campaign-manager prepare claude --output "$HOME/.local/share/agent-campaign-manager/claude-0.2.0"
-claude plugin marketplace add "$HOME/.local/share/agent-campaign-manager/claude-0.2.0"
+campaign-manager prepare claude --output "$HOME/.local/share/agent-campaign-manager/claude-0.3.0"
+claude plugin marketplace add "$HOME/.local/share/agent-campaign-manager/claude-0.3.0"
 claude plugin install agent-campaign-manager@campaign-manager
 claude plugin list
 ```
@@ -19,7 +19,7 @@ claude plugin list
 Native Windows PowerShell:
 
 ```powershell
-$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/claude-0.2.0'
+$campaignInstall = Join-Path $env:LOCALAPPDATA 'agent-campaign-manager/claude-0.3.0'
 campaign-manager init
 campaign-manager prepare claude --output $campaignInstall
 claude plugin marketplace add $campaignInstall

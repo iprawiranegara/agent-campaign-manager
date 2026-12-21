@@ -5,7 +5,7 @@ import readline from "node:readline";
 import { CampaignError, createStore } from "../../campaign-core/src/core.mjs";
 import { invokeTool, TOOL_DEFINITIONS } from "./tools.mjs";
 
-const SERVER_VERSION = "0.2.0";
+const SERVER_VERSION = "0.3.0";
 const SERVER_NAME = "agent-campaign-manager";
 
 // Harness profile. Each client's MCP definition names its harness; the core never does.
